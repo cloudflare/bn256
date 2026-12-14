@@ -123,15 +123,15 @@ func (e *gfP12) Sub(a, b *gfP12) *gfP12 {
 }
 
 func (e *gfP12) Mul(a, b *gfP12) *gfP12 {
-	tx := (&gfP6{}).Mul(&a.x, &b.y)
-	t := (&gfP6{}).Mul(&b.x, &a.y)
-	tx.Add(tx, t)
+	// Karatsuba multiplication:
+	// (xω+y)(x'ω+y') = ((x+y)(x'+y') - xx' - yy')ω + (yy' + τxx')
+	vx := (&gfP6{}).Mul(&a.x, &b.x)
+	vy := (&gfP6{}).Mul(&a.y, &b.y)
 
-	ty := (&gfP6{}).Mul(&a.y, &b.y)
-	t.Mul(&a.x, &b.x).MulTau(t)
-
-	e.x.Set(tx)
-	e.y.Add(ty, t)
+	tx := (&gfP6{}).Add(&a.x, &a.y)
+	t := (&gfP6{}).Add(&b.x, &b.y)
+	e.x.Mul(tx, t).Sub(&e.x, vx).Sub(&e.x, vy)
+	e.y.MulTau(vx).Add(&e.y, vy)
 	return e
 }
 
